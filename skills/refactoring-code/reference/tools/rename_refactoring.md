@@ -9,6 +9,7 @@ Rename a symbol declared in the given file and all its usages across the solutio
 | newName* | string | Target identifier. The backend applies language-specific escaping and validation. |
 | preview | boolean | Analyze only: run the rename inside a rollback and report `affects` and any conflicts without keeping a change. |
 | dryRun | boolean | Deprecated alias of preview. |
+| rootFolder | string | The path to the root folder of the Rider solution or project. Pass this value ALWAYS if you are aware of it. It reduces numbers of ambiguous calls.<br/>In the case you know only the current working directory you can use it as the root folder path.<br/>If you're not aware about the root folder path you can ask user about it. |
 
 ## Output
 | Name | Type | Description |
