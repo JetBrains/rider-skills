@@ -2,7 +2,7 @@
 
 > **Legend.** `*` after a field name marks a property that is required by the JSON schema. For input parameters this means the caller must pass the value. For output fields it means the value is always present within its enclosing object. Nested `*` is scoped to the parent object's presence — required nested fields are only guaranteed when the optional parent object is emitted.
 
-## RiderRefactoringToolset
+## Rider Refactorings
 
 - [change_api_signature](tools/change_api_signature.md) — Change a method's signature: reorder, add and remove parameters, updating the whole override/implementation hierarchy and all call sites across the solution.
 - [extract_base_class](tools/extract_base_class.md) — Extract a base class from a type: a new base class is created next to the type in the same file, the type inherits from it, and the selected members are MOVED to the base class.
