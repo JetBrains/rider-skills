@@ -33,8 +33,8 @@ Unified search with explicit mode: file (glob), text (literal), or regex.
 ### `get_symbol_info`
 **Position-based** — read the file first to find the symbol's line/column. Use to confirm: nullable return, editor-only, threading guarantees, API contract.
 
-### `analyze_calls`
-Call hierarchy analysis. Supports C++, Java, Kotlin, Python, C#. If overloads match, returns disambiguation list — resubmit with full signature. If "No call hierarchy provider found" → fall back to Grep.
+### `find_usages`
+Real references only (no comment/string hits). For callers: `symbolName` as `Class::Method`, `filePath` of the declaring header (from `search_symbol`), `usageKinds: ["call"]` — also returns Blueprint call sites. `filePath` is required. `line` does not combine with `usageKinds`. Rider has no call-hierarchy tool.
 
 ---
 

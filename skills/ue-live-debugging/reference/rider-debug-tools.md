@@ -11,14 +11,14 @@ For full tool parameter reference see `reference/rider-mcp-tools.md`.
 1. `ue_status` — check editor connection and recent logs
 2. `search_symbol` — locate the top project function in the callstack
 3. Read the file using standard Read tool — find the crashing line
-4. `analyze_calls` — trace callers; fall back to Grep if provider not found
+4. `find_usages` (by declaring header, `usageKinds: ["call"]`) — trace callers
 5. `get_file_problems` on the crashing file — Rider may flag the root cause
 6. `get_symbol_info` at the symbol — verify API contract
 
 ### "I suspect function X is being called incorrectly"
 
 1. `search_symbol` — locate the file
-2. `analyze_calls` — find all callers
+2. `find_usages` (by declaring header, `usageKinds: ["call"]`) — find all callers
 3. Read each caller using standard Read tool — check arguments
 4. `get_file_problems` on suspect callers
 5. `get_symbol_info` at X's declaration — verify expected contract

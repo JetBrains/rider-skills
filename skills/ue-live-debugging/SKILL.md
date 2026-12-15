@@ -1,6 +1,6 @@
 ---
 name: ue-live-debugging
-description: "Use when debugging UE C++ crashes, runtime bugs, or unexpected behavior with Rider MCP available. Value over bash/grep: analyze_calls traces C++ call hierarchies (ReSharper backend); get_file_problems surfaces IDE-detected issues; get_symbol_info confirms API contracts; xdebug_set_breakpoints sets live breakpoints; ue_execute_python queries live PIE state. DO NOT TRIGGER for: pure build errors with no runtime component, net-new feature work, Blueprint-only work. When Rider MCP is unavailable, runs in reduced mode — Bash/Grep only, IDE diagnostics skipped."
+description: "Use when debugging UE C++ crashes, runtime bugs, or unexpected behavior with Rider MCP available. Value over bash/grep: find_usages finds the real C++ and Blueprint callers (ReSharper backend, no comment/string hits); get_file_problems surfaces IDE-detected issues; get_symbol_info confirms API contracts; xdebug_set_breakpoints sets live breakpoints; ue_execute_python queries live PIE state. DO NOT TRIGGER for: pure build errors with no runtime component, net-new feature work, Blueprint-only work. When Rider MCP is unavailable, runs in reduced mode — Bash/Grep only, IDE diagnostics skipped."
 allowed-tools: Read Glob Grep Bash Write Edit ToolSearch
 metadata:
   argument-hint: "[bug description, suspect function/class, or crash context]"
@@ -81,7 +81,7 @@ Use the agent's native planning/todo mechanism when available. For simple one-fi
 
 ## Workflow
 
-**Search routing:** use rg/Grep for portable text discovery; use Rider `search_text`/`search_file` when IDE index, generated/reflected UE code, or unsaved editor state helps. Use Rider semantic tools (`search_symbol`, `analyze_calls`, `get_symbol_info`, `get_file_problems`, build) for code intelligence. `analyze_calls` supports C++ (ReSharper backend) — if it returns "No call hierarchy provider found", fall back to Grep.
+**Search routing:** use rg/Grep for portable text discovery; use Rider `search_text`/`search_file` when IDE index, generated/reflected UE code, or unsaved editor state helps. Use Rider semantic tools (`search_symbol`, `find_usages`, `get_symbol_info`, `get_file_problems`, build) for code intelligence. Rider has no call-hierarchy tool: find callers with `find_usages` — `symbolName` as `Class::Method`, `filePath` of the header that declares it (from `search_symbol`), `usageKinds: ["call"]`. It also reports Blueprint call sites in `.uasset` files.
 
 ### Step 0 — Triage: Classify the Entry Point
 
@@ -143,9 +143,9 @@ If starting from a crash address or log string rather than a known symbol, use `
 
 ### Step 2 — Trace the Call Hierarchy
 
-Use `analyze_calls` — it supports C++ via the ReSharper C++ backend.
+Use `search_symbol` to get the header that declares the function, then `find_usages` with `symbolName` as `Class::Method`, that header as `filePath`, and `usageKinds: ["call"]`. It lists the C++ callers and the Blueprint call sites. Do not pass `line` together with `usageKinds` — Rider rejects that combination. Repeat on each caller to walk up the chain.
 
-If the tool returns "No call hierarchy provider found" (symbol not indexed), fall back to Grep to find callers. Read the function body directly to find callees.
+An empty `items` with `more: true` means the search was cut short — the callers are unknown, not absent. Read the function body directly to find callees.
 
 See `reference/ue-debug-patterns.md — Call Hierarchy Analysis` for what to look for in results.
 

@@ -14,8 +14,8 @@ Root cause → fix mappings and breakpoint strategies for common Unreal Engine b
 ```
 1. get_symbol_info on the pointer's type — is it a UObject? Does the type have UPROPERTY()?
 2. search_text for the member variable name without "UPROPERTY" on the same line
-3. analyze_calls direction="callers" on the function that assigns the pointer — who sets it?
-4. analyze_calls direction="callers" on the function that uses the pointer — does any caller destroy the owner?
+3. find_usages usageKinds=["call"] on the function that assigns the pointer — who sets it?
+4. find_usages usageKinds=["call"] on the function that uses the pointer — does any caller destroy the owner?
 ```
 
 **Breakpoint strategy:**
@@ -34,7 +34,7 @@ Root cause → fix mappings and breakpoint strategies for common Unreal Engine b
 **Rider investigation:**
 ```
 1. get_file_problems on the file — Rider often warns about this
-2. analyze_calls direction="callers" on the constructor — is anything calling it during CDO creation?
+2. find_usages usageKinds=["call"] on the constructor — is anything calling it during CDO creation?
 3. search_text for "GetWorld()" in the file — find ALL call sites, not just the crashing one
 ```
 
@@ -55,7 +55,7 @@ Root cause → fix mappings and breakpoint strategies for common Unreal Engine b
 1. search_text for the struct/class name without "UPROPERTY" — find untracked raw pointers
 2. search_text for "TArray<U" — TArrays of UObject* must also be UPROPERTY
 3. get_file_problems on the owning class — Rider sometimes flags untracked UObject members
-4. analyze_calls direction="callers" on the function that stores the pointer — does any caller destroy the source?
+4. find_usages usageKinds=["call"] on the function that stores the pointer — does any caller destroy the source?
 ```
 
 **Breakpoint strategy:**
@@ -74,7 +74,7 @@ Root cause → fix mappings and breakpoint strategies for common Unreal Engine b
 ```
 1. search_text for "BindLambda" and "AddLambda" in suspect files
 2. get_file_problems — Rider may flag captured raw pointers
-3. analyze_calls direction="callers" on the lambda's host function — can the captured object be destroyed before the callback fires?
+3. find_usages usageKinds=["call"] on the lambda's host function — can the captured object be destroyed before the callback fires?
 ```
 
 **Breakpoint strategy:** Break at the lambda capture site. In Rider's debugger, add a watch on the captured pointer — then let the code run and check the watch when the crash occurs.
@@ -106,7 +106,7 @@ SomeDelegate.BindLambda([WeakThis]()
 **Rider investigation:**
 ```
 1. search_text for "SetTimer" in the suspect class
-2. analyze_calls direction="callers" on EndPlay — verify it calls ClearAllTimersForObject
+2. Read the class's EndPlay override — verify it calls ClearAllTimersForObject (find_usages usageKinds=["call"] on ClearAllTimersForObject lists every class that does)
 3. get_file_problems on the .cpp — look for missing EndPlay override warnings
 ```
 
@@ -131,7 +131,7 @@ void AMyActor::EndPlay(EEndPlayReason::Type Reason)
 
 **Rider investigation:**
 ```
-1. analyze_calls direction="callers" on the crashing function — find the caller chain
+1. find_usages usageKinds=["call"] on the crashing function — find the caller chain
 2. get_symbol_info on each caller — look for FRunnable, AsyncTask, FQueuedThreadPool, TaskGraph
 3. search_text for "Async(" and "AsyncTask(" near the suspect code
 ```
@@ -187,7 +187,7 @@ void OnMyEvent();          // Blueprint CAN override; C++ provides default via _
 
 **Rider investigation:**
 ```
-1. analyze_calls direction="callers" on the changed function — find all Blueprint call sites
+1. find_usages usageKinds=["call"] on the changed function — find all Blueprint call sites
 2. search_symbol for the changed class — check if any Blueprint subclasses exist
 ```
 
@@ -203,9 +203,9 @@ void OnMyEvent();          // Blueprint CAN override; C++ provides default via _
 
 ## Call Hierarchy Analysis — What to Look For
 
-When reading `analyze_calls` results, focus on:
+When reading `find_usages` caller results, focus on:
 - Callers that pass nullptr, uninitialized data, or wrong object types
-- Callees that return `void`/`bool` but the result is unchecked
+- Call sites that ignore a returned `bool` or pointer — the result is unchecked
 - Unexpected call depth — functions reached through many indirections are harder to guard
 - Cross-thread callers (class names like `FRunnable`, `AsyncTask`, `FQueuedThreadPool`)
 
@@ -240,7 +240,7 @@ The crash site is a symptom. The useful breakpoint is at the last point of **kno
 
 | Crash Location | Useful Breakpoint |
 |---------------|-------------------|
-| Dereference of ptr | Assignment of ptr (find with `analyze_calls callers`) |
+| Dereference of ptr | Assignment of ptr (find with `find_usages` callers) |
 | GC-collected object access | `BeginDestroy()` of the object's class |
 | Timer callback crash | Timer setup call site (`SetTimer`) |
 | Wrong value used | The function that produced the wrong value |
